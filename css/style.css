@@ -1522,3 +1522,12 @@ body.study-page .flip-card { position: absolute; inset: 0; }
   border: 2px solid var(--accent); border-radius: 14px;
   padding: 12px; margin-bottom: 14px; font-weight: 700; color: var(--primary-dark);
 }
+
+/* ===== 意味見切れの根本修正: 評価シートを重ねず、カードを縮める ===== */
+body.study-page #feedback-area {
+  position: static; left: auto; right: auto; bottom: auto;
+  max-width: none; margin: 10px 0 0; box-shadow: none;
+  border: 1px solid var(--border); padding: 10px 10px 8px; flex-shrink: 0;
+}
+body.study-page .flash-area { transition: flex-basis 0.3s ease; }
+.flip-back { justify-content: center; padding: 16px; gap: 14px; }
