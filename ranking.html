@@ -61,6 +61,7 @@
         </div>
         <div class="summary-item">
           <div class="num" id="my-questions">0</div>
+          <div class="label" id="my-gap"></div>
           <div class="label">学習した単語数</div>
         </div>
         <div class="summary-item">
@@ -253,6 +254,17 @@
       }
 
       document.getElementById('my-rank').textContent = myRank > 0 ? myRank + '位' : '-';
+      var gapEl = document.getElementById('my-gap');
+      if (gapEl) {
+        if (myRank === 1) {
+          gapEl.textContent = 'トップ！この調子';
+        } else if (myRank > 1 && currentSort === 'totalQuestions') {
+          var gap = (students[myRank - 2].totalQuestions || 0) - (myData.totalQuestions || 0) + 1;
+          gapEl.textContent = 'あと ' + gap + ' 語で ' + (myRank - 1) + ' 位';
+        } else {
+          gapEl.textContent = '';
+        }
+      }
       if (myData) {
         document.getElementById('my-questions').textContent = myData.totalQuestions;
         document.getElementById('my-login-days').textContent = myData.loginDays;

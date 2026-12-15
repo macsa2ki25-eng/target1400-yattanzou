@@ -93,13 +93,13 @@
           <div id="reward-list"></div>
           <div class="chip-reward-total">合計: <span id="reward-total">0</span> Ⓜ</div>
         </div>
-        <div class="help-bubble success mt-16">
-          この調子で毎日続けよう！明日また復習すべき単語が出てくるから、アプリを開いて学習してね。
+        <div class="help-bubble success mt-16" id="complete-note">
+          この調子で毎日続けよう！
         </div>
         <div class="mt-16">
           <a href="index.html" class="btn btn-primary">ホームへ戻る</a>
           <button class="btn btn-accent" id="study-again-btn" style="margin-left:8px">もう一度</button>
-          <button class="btn btn-outline" id="practice-btn" style="margin-left:8px">この範囲を練習する</button>
+          <button class="btn btn-outline" id="next20-btn" style="margin-left:8px">新しい単語をもう20語</button>
           <a href="stats.html" class="btn btn-outline" style="margin-left:8px">統計を見る</a>
         </div>
       </div>
@@ -153,12 +153,12 @@
     const params = new URLSearchParams(window.location.search);
     const rangeId = params.get('rangeId');
     const targetRetention = parseFloat(params.get('retention')) || 0.85;
-    const isPractice = params.get('practice') === '1';
+    const isReview = params.get('mode') === 'review';
 
     const ranges = JSON.parse(localStorage.getItem(RANGES_KEY) || '[]');
     const range = ranges.find(r => r.id === rangeId);
 
-    if (!range) {
+    if (!range && !isReview) {
       document.getElementById('quiz-card').classList.add('hidden');
       document.getElementById('session-stats').classList.add('hidden');
       document.getElementById('no-range-msg').classList.remove('hidden');
@@ -166,10 +166,12 @@
       return;
     }
 
-    document.getElementById('range-label').textContent = range.name + '（No.' + range.start + '〜' + range.end + '）';
-    if (isPractice) document.getElementById('mode-label').textContent = '練習モード（記録に残りません）';
-    const rangeWords = window.WORDS.filter(w => w.no >= range.start && w.no <= range.end);
-    if (rangeWords.length === 0) return;
+    document.getElementById('range-label').textContent = isReview
+      ? '復習（全範囲）'
+      : range.name + '（No.' + range.start + '〜' + range.end + '）';
+    document.getElementById('mode-label').textContent = isReview ? '復習' : '新しい単語の学習';
+    const rangeWords = range ? window.WORDS.filter(w => w.no >= range.start && w.no <= range.end) : [];
+    if (!isReview && rangeWords.length === 0) return;
 
     function loadCardData() { return JSON.parse(localStorage.getItem(CARD_DATA_KEY) || '{}'); }
     function saveCardData(data) { localStorage.setItem(CARD_DATA_KEY, JSON.stringify(data)); }
@@ -179,45 +181,60 @@
     let cardData = loadCardData();
     let sessionCount = parseInt(localStorage.getItem(STUDY_COUNT_KEY) || '0');
 
-    function buildQueue() {
-      const dueCards = [], newCards = [];
-      // 復習は範囲をまたいで全単語から（範囲を変えても復習が置き去りにならない）
+    const BACKLOG_LIMIT = 50;
+    function dueList() {
+      const due = [];
       window.WORDS.forEach(w => {
         const card = cardData[w.no];
         if (card && card.state !== 'new') {
           const r = fsrs.getRecallProbability(card, now);
-          if (r <= targetRetention || card.state === 'learning') {
-            dueCards.push({ no: w.no, r: r, state: card.state });
-          }
+          if (r <= targetRetention || card.state === 'learning') due.push({ no: w.no, r: r, state: card.state });
         }
       });
-      rangeWords.forEach(w => {
-        const card = cardData[w.no];
-        if (!card || card.state === 'new') newCards.push(w.no);
-      });
-      dueCards.sort((a, b) => {
+      due.sort((a, b) => {
         if (a.state === 'learning' && b.state !== 'learning') return -1;
         if (b.state === 'learning' && a.state !== 'learning') return 1;
         return a.r - b.r;
       });
-      const shuffle = arr => {
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-      };
-      if (isPractice) {
-        // 練習: 範囲内からランダムに20語（復習スケジュールには影響しない）
-        return shuffle(rangeWords.map(w => w.no)).slice(0, 20);
+      return due;
+    }
+    function tomorrowDueCount() {
+      const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      let count = 0;
+      window.WORDS.forEach(w => {
+        const card = cardData[w.no];
+        if (!card || card.state === 'new') return;
+        const rToday = fsrs.getRecallProbability(card, now);
+        const rTomorrow = fsrs.getRecallProbability(card, tomorrow);
+        if (rToday > targetRetention && (rTomorrow <= targetRetention || card.state === 'learning')) count++;
+      });
+      return count;
+    }
+    function buildQueue() {
+      if (isReview) return dueList().map(d => d.no);
+      // 学習: 範囲内の未学習単語からランダムに20語。「覚えた」で今日は卒業
+      const fresh = rangeWords.filter(w => {
+        const card = cardData[w.no];
+        return !card || card.state === 'new';
+      }).map(w => w.no);
+      for (let i = fresh.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fresh[i], fresh[j]] = [fresh[j], fresh[i]];
       }
-      const queue = dueCards.map(d => d.no);
-      shuffle(newCards);
-      const newLimit = Math.min(20, newCards.length);
-      for (let i = 0; i < newLimit; i++) queue.push(newCards[i]);
-      return queue;
+      return fresh.slice(0, 20);
     }
 
+    if (!isReview && dueList().length >= BACKLOG_LIMIT) {
+      document.getElementById('quiz-card').innerHTML =
+        '<div class="empty-state"><div class="empty-icon">📚</div>' +
+        '<h2 style="color:var(--primary);margin-bottom:8px">まず復習を片付けよう</h2>' +
+        '<p>復習する単語が ' + dueList().length + ' 語たまっているよ。</p>' +
+        '<p class="text-muted text-sm mt-8">復習が減るまでは、新しい単語はお休み。忘れかけた単語を先に固めよう。</p>' +
+        '<p class="mt-16"><a class="btn btn-accent" href="study.html?mode=review">復習する（' + dueList().length + '語）</a></p></div>';
+      document.getElementById('session-stats').classList.add('hidden');
+      document.querySelector('.progress-bar-container').classList.add('hidden');
+      return;
+    }
     let queue = buildQueue();
     let currentIdx = 0;
     let currentWord = null, answered = false;
@@ -328,17 +345,12 @@
       } else {
         cardInfo.textContent = 'はじめて学習する単語です';
       }
-      if (isPractice) {
-        cardInfo.textContent = '練習モード：復習スケジュールには影響しません';
-        for (let g = 1; g <= 4; g++) document.getElementById('interval-' + g).textContent = '';
-      } else {
-        const tempCard = card || fsrs.getInitialCard();
-        for (let g = 1; g <= 4; g++) {
-          const sim = fsrs.reviewCard({...tempCard}, g, now);
-          const d = sim.scheduledDays;
-          document.getElementById('interval-' + g).textContent =
-            d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
-        }
+      const tempCard = card || fsrs.getInitialCard();
+      for (let g = 1; g <= 4; g++) {
+        const sim = fsrs.reviewCard({...tempCard}, g, now);
+        const d = sim.scheduledDays;
+        document.getElementById('interval-' + g).textContent =
+          d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
       }
       gradeButtons.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('recommended'));
       gradeButtons.querySelector('[data-grade="3"]').classList.add('recommended');
@@ -349,20 +361,20 @@
       btn.addEventListener('click', () => {
         const grade = parseInt(btn.dataset.grade);
         gradeCounts[grade]++;
-        if (!isPractice) {
+        if (isReview || grade !== 1) {
           const card = cardData[currentWord.no] || fsrs.getInitialCard();
           cardData[currentWord.no] = fsrs.reviewCard(card, grade, now);
           saveCardData(cardData);
-          const today = now.toISOString().slice(0, 10);
-          const history = JSON.parse(localStorage.getItem(REVIEW_HISTORY_KEY) || '{}');
-          history[today] = (history[today] || 0) + 1;
-          localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(history));
         }
+        const today = now.toISOString().slice(0, 10);
+        const history = JSON.parse(localStorage.getItem(REVIEW_HISTORY_KEY) || '{}');
+        history[today] = (history[today] || 0) + 1;
+        localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(history));
 
         if (grade === 1) queue.push(currentWord.no);
 
         // マコチップ: 学習記録（もう一回はノーカウント）
-        if (!isPractice && window.MakoChip && grade !== 1) {
+        if (window.MakoChip && grade !== 1) {
           var chipReward = MakoChip.recordQuestion();
           if (chipReward) showToast('+' + chipReward.chips + ' マコチップ（20語クリア！）', 'chip');
           updateChipDisplay();
@@ -383,16 +395,25 @@
       document.getElementById('final-good').textContent = gradeCounts[3];
       document.getElementById('final-easy').textContent = gradeCounts[4];
       updateStats();
+      document.getElementById('complete-note').textContent =
+        '明日の復習は ' + tomorrowDueCount() + ' 語の予定。この調子で毎日続けよう！';
+      const remainingNew = isReview ? 0 : rangeWords.filter(w => {
+        const c = cardData[w.no];
+        return !c || c.state === 'new';
+      }).length;
+      if (isReview || remainingNew === 0) {
+        document.getElementById('next20-btn').style.display = 'none';
+      }
 
       localStorage.setItem(STUDY_COUNT_KEY, (sessionCount + 1).toString());
 
-      if (!isPractice && window.MakoChip) {
+      if (window.MakoChip) {
         var rewards = [];
         if (total >= 10) {
           MakoChip.addChips(10, 'セッション完了ボーナス');
           rewards.push({ label: 'セッション完了ボーナス', chips: 10 });
         }
-        var masteryBonus = MakoChip.checkRangeMastery(rangeId, range.name, range.start, range.end);
+        var masteryBonus = range ? MakoChip.checkRangeMastery(rangeId, range.name, range.start, range.end) : null;
         if (masteryBonus) rewards.push({ label: '範囲制覇「' + masteryBonus.rangeName + '」', chips: masteryBonus.chips });
         if (rewards.length > 0) {
           var rewardsDiv = document.getElementById('session-rewards');
@@ -409,15 +430,13 @@
         updateChipDisplay();
       }
 
-      if (!isPractice && window.RankingSync && RankingSync.isConfigured()) {
+      if (window.RankingSync && RankingSync.isConfigured()) {
         RankingSync.syncToServer();
       }
     }
 
     document.getElementById('study-again-btn').addEventListener('click', () => window.location.reload());
-    document.getElementById('practice-btn').addEventListener('click', () => {
-      window.location.href = 'study.html?rangeId=' + encodeURIComponent(rangeId) + '&practice=1';
-    });
+    document.getElementById('next20-btn').addEventListener('click', () => window.location.reload());
 
     function updateChipDisplay() {
       var el = document.getElementById('chip-amount');
@@ -434,9 +453,11 @@
     }
 
     if (queue.length === 0) {
-      quizCard.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">全部できてるよ！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日以降にまた復習すべき単語が出てくるから、忘れずにアプリを開いてね！</p><p class="mt-16"><a class="btn btn-accent" href="study.html?rangeId=' + encodeURIComponent(rangeId) + '&practice=1">この範囲を練習する</a></p><p class="text-muted text-sm mt-8">練習モードは復習スケジュールに影響しません</p></div>';
+      quizCard.innerHTML = isReview
+        ? '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">復習は完了！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日の復習は ' + tomorrowDueCount() + ' 語の予定だよ。</p><p class="mt-16"><a class="btn btn-accent" href="index.html">ホームへ戻る</a></p></div>'
+        : '<div class="empty-state"><div class="empty-icon">🎓</div><h2 style="color:var(--primary);margin-bottom:8px">この範囲は全部学習済み！</h2><p>新しい単語はもうありません。復習で定着させよう。</p><p class="text-muted text-sm mt-8">次の範囲を設定して進むのもおすすめ。</p><p class="mt-16"><a class="btn btn-accent" href="study.html?mode=review">復習する</a> <a class="btn btn-outline" href="index.html">ホームへ戻る</a></p></div>';
     } else {
-      showToast(range.name + '（' + queue.length + '語）スタート！', 'success');
+      showToast((isReview ? '復習' : range.name) + '（' + queue.length + '語）スタート！', 'success');
       showQuestion();
     }
 

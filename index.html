@@ -50,9 +50,12 @@
           <div class="label">今日やった</div>
         </div>
       </div>
-      <button id="start-study-btn" class="btn-start" type="button">▶ 今日の学習スタート</button>
-      <p class="today-note">復習は全範囲から忘れかけた順に出題。終わったら新しい単語が最大20語出るよ。</p>
+      <button id="start-review-btn" class="btn-start" type="button">▶ 復習する</button>
+      <button id="start-study-btn" class="btn-start secondary" type="button">▶ 新しい単語を学習する</button>
+      <p class="today-note" id="today-note">復習は全範囲から忘れかけた順に出題。新しい単語は「覚えた」で今日は卒業だよ。</p>
     </section>
+
+    <a class="rank-strip" id="rank-strip" href="ranking.html" style="display:none"></a>
 
     <!-- 学習範囲 -->
     <section class="card">
@@ -144,7 +147,7 @@
         <li><strong>STEP 2</strong>：英単語を見て意味を思い出してから、カードをタップして答えを確認</li>
         <li><strong>STEP 3</strong>：自分の手ごたえを4段階（もう一回／難しい／覚えた／簡単）で評価する</li>
         <li><strong>STEP 4</strong>：アプリが自動で「次いつ復習すべきか」を計算！</li>
-        <li><strong>STEP 5</strong>：翌日以降にまたアプリを開くと、忘れかけた単語だけが出題される</li>
+        <li><strong>STEP 5</strong>：期限が来た単語は「復習する」ボタンに集まる。覚えた単語は今日は卒業して、忘れかけた頃に復習で再会する</li>
       </ul>
       <p><strong>ポイント：</strong>毎日少しずつ続けるのがコツ！1日10〜20分でOK。同じ範囲を繰り返し学習すると、AIがあなたの記憶パターンを学習して、どんどん効率がよくなります。</p>
       <button class="close-popup" onclick="this.closest('.popup-overlay').classList.remove('show')">わかった！</button>
@@ -287,7 +290,7 @@
           '</div>' +
           buildMiniBar(stats) +
           '<div class="range-item-stats">' +
-            '<span class="stat-chip">学習済: <strong>' + pctStudied + '%</strong></span>' +
+            '<span class="stat-chip">卒業: <strong>' + stats.studied + '/' + stats.total + '語（' + pctStudied + '%）</strong></span>' +
             '<span class="stat-chip">完全記憶: <strong>' + pctMastered + '%</strong></span>' +
             '<span class="stat-chip">要復習: <strong style="color:var(--danger)">' + stats.due + '語</strong></span>' +
             '<span class="stat-chip">今日: <strong>' + stats.studiedToday + '語</strong></span>' +
@@ -297,7 +300,6 @@
               (isSelected ? '選択中' : '選択する') +
             '</button>' +
             '<button class="btn btn-sm btn-success study-range-btn" data-id="' + range.id + '">学習する</button>' +
-            '<button class="btn btn-sm btn-outline practice-range-btn" data-id="' + range.id + '">練習する</button>' +
             '<button class="btn btn-sm btn-danger delete-range-btn" data-id="' + range.id + '">削除</button>' +
           '</div>';
         container.appendChild(div);
@@ -325,11 +327,6 @@
           selectedRangeId = this.getAttribute('data-id');
           localStorage.setItem(SELECTED_RANGE_KEY, selectedRangeId);
           startStudy(selectedRangeId);
-        });
-      });
-      container.querySelectorAll('.practice-range-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          window.location.href = 'study.html?rangeId=' + encodeURIComponent(this.getAttribute('data-id')) + '&practice=1';
         });
       });
       container.querySelectorAll('.delete-range-btn').forEach(function (btn) {
@@ -404,6 +401,13 @@
         '&retention=' + encodeURIComponent((parseInt(retention) / 100).toFixed(2));
     }
 
+    document.getElementById('start-review-btn').addEventListener('click', function () {
+      var retention = document.getElementById('retention-slider').value;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ retention: parseInt(retention) }));
+      window.location.href = 'study.html?mode=review&retention=' +
+        encodeURIComponent((parseInt(retention) / 100).toFixed(2));
+    });
+
     document.getElementById('start-study-btn').addEventListener('click', function () {
       if (!selectedRangeId) {
         var ranges = loadRanges();
@@ -430,6 +434,7 @@
       }
       var sel = ranges.find(r => r.id === selectedRangeId);
       var btn = document.getElementById('start-study-btn');
+      var reviewBtn = document.getElementById('start-review-btn');
       var statusMsg = document.getElementById('start-status-msg');
       var due = 0, newC = 0, studied = 0;
       if (sel) {
@@ -437,11 +442,34 @@
         var all = getRangeStats({ start: 1, end: 1400 });
         due = all.due; newC = stats.newCount; studied = all.studiedToday;
         statusMsg.innerHTML = '「<strong>' + escapeHtml(sel.name) + '</strong>」No.' + sel.start + '〜' + sel.end;
-        btn.textContent = due > 0 ? '▶ 復習からスタート（' + due + '語）' : '▶ 今日の学習スタート';
+        btn.textContent = '▶ 新しい単語を学習する（' + sel.name + '）';
       } else {
         statusMsg.textContent = 'まずは No.1〜100 から始めよう';
         newC = 100;
         btn.textContent = '▶ No.1〜100 から始める';
+      }
+      reviewBtn.textContent = due > 0 ? '▶ 復習する（' + due + '語）' : '✓ 今日の復習は完了';
+      reviewBtn.disabled = due === 0;
+      reviewBtn.classList.toggle('disabled', due === 0);
+      // 明日の復習予定
+      var cardDataAll = loadCardData();
+      var tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      var tomorrowDue = 0;
+      for (var i = 1; i <= 1400; i++) {
+        var c = cardDataAll[i];
+        if (!c || c.state === 'new') continue;
+        if (fsrs.getRecallProbability(c, now) > 0.85 &&
+            (fsrs.getRecallProbability(c, tomorrow) <= 0.85 || c.state === 'learning')) tomorrowDue++;
+      }
+      var note = document.getElementById('today-note');
+      if (due >= 50) {
+        note.innerHTML = '<strong style="color:var(--danger)">復習が ' + due + ' 語たまってるよ。</strong>まず復習を片付けよう。新しい単語は復習が減るまでお休み。';
+        btn.disabled = true;
+        btn.classList.add('disabled');
+      } else {
+        note.textContent = '明日の復習は ' + tomorrowDue + ' 語の予定。新しい単語は「覚えた」で今日は卒業だよ。';
+        btn.disabled = false;
+        btn.classList.remove('disabled');
       }
       document.getElementById('due-count').textContent = due;
       document.getElementById('new-count').textContent = newC;
@@ -569,6 +597,30 @@
         RankingSync.syncToServer();
       }
     }
+
+    // --- ランキング順位ストリップ ---
+    (function() {
+      if (!window.RankingSync || !RankingSync.isConfigured()) return;
+      RankingSync.fetchRanking(function(students, err) {
+        if (err || !students || students.length === 0) return;
+        var sorted = students.slice().sort(function(a, b) {
+          return (b.totalQuestions || 0) - (a.totalQuestions || 0);
+        });
+        var myName = RankingSync.getNickname();
+        var idx = sorted.findIndex(function(st) { return st.nickname === myName; });
+        if (idx < 0) return;
+        var strip = document.getElementById('rank-strip');
+        var text = '🏆 ランキング現在 ' + (idx + 1) + ' 位';
+        if (idx === 0) {
+          text += '（トップ！）';
+        } else {
+          var gap = (sorted[idx - 1].totalQuestions || 0) - (sorted[idx].totalQuestions || 0) + 1;
+          text += '・あと ' + gap + ' 語で ' + idx + ' 位';
+        }
+        strip.textContent = text + '　›';
+        strip.style.display = 'block';
+      });
+    })();
 
     // --- ランキング誘導 ---
     (function() {
