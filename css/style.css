@@ -1501,3 +1501,12 @@ body.study-page .flip-card { position: absolute; inset: 0; }
 
 /* 裏面は評価シートに隠れないよう上寄せ */
 .flip-back { padding-bottom: 205px; }
+
+/* 裏面は上寄せ（評価シートに意味が隠れない） */
+.flip-back { justify-content: flex-start; padding-top: 7vh; padding-bottom: 16px; gap: 12px; }
+.ranking-banner {
+  background: linear-gradient(145deg, #fff7e8, #ffe9c4); border: 2px solid var(--accent);
+  border-radius: 18px; padding: 16px; margin-bottom: 14px; text-align: center;
+}
+.ranking-banner h2 { font-size: 1.1rem; color: var(--primary-dark); margin-bottom: 6px; }
+.ranking-banner p { font-size: 0.85rem; color: var(--gray-700, #555); margin-bottom: 12px; line-height: 1.5; }
