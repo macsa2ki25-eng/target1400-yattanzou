@@ -52,8 +52,18 @@
 
       <!-- フラッシュカード -->
       <div id="flash-area" class="flash-area hidden">
-        <div id="flash-answer" class="flash-answer hidden"></div>
-        <button id="flash-reveal-btn" class="flash-reveal-btn" type="button">タップして答えを見る</button>
+        <div class="flip-card" id="flip-card">
+          <div class="flip-inner" id="flip-inner">
+            <div class="flip-face flip-front">
+              <div class="flip-word" id="flip-front-word"></div>
+              <div class="flip-hint">タップして答えを見る</div>
+            </div>
+            <div class="flip-face flip-back">
+              <div class="flip-word" id="flip-back-word"></div>
+              <div class="flip-answer" id="flash-answer"></div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- スペル入力エリア（spellingモード時のみ表示） -->
@@ -465,6 +475,30 @@
         else { beep(196, 0, 0.28, 'triangle', 0.22); }
       } catch (e) {}
     }
+    function playFlipSound() {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime;
+        // 紙をめくるような短いノイズ＋柔らかいポップ
+        const len = Math.floor(audioCtx.sampleRate * 0.14);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const src = audioCtx.createBufferSource(); src.buffer = buf;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.Q.value = 0.9;
+        filter.frequency.setValueAtTime(900, t);
+        filter.frequency.exponentialRampToValueAtTime(2400, t + 0.12);
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        src.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+        src.start(t);
+        beep(660, 0.02, 0.09, 'sine', 0.06);
+      } catch (e) {}
+    }
     function speakWord(text) {
       if (!soundOn || !window.speechSynthesis || !text) return;
       try {
@@ -519,8 +553,13 @@
       if (isFlash) {
         answerGrid.classList.add('hidden');
         document.getElementById('flash-area').classList.remove('hidden');
-        document.getElementById('flash-answer').classList.add('hidden');
-        document.getElementById('flash-reveal-btn').classList.remove('hidden');
+        document.getElementById('flip-inner').classList.remove('flipped');
+        document.getElementById('flip-front-word').textContent = currentWord.en;
+        document.getElementById('flip-back-word').textContent = currentWord.en;
+        const fa = document.getElementById('flash-answer');
+        fa.textContent = currentWord.ja;
+        fa.classList.toggle('long', currentWord.ja.length > 14);
+        fa.classList.toggle('xlong', currentWord.ja.length > 26);
         quizCard.classList.add('flash-mode');
       }
       questionText.classList.toggle('long', questionText.textContent.length > 18);
@@ -543,14 +582,13 @@
       if (mode === 'en2jp' || isFlash) speakWord(currentWord.en);
     }
 
-    // --- フラッシュカード：答え表示 ---
-    document.getElementById('flash-reveal-btn').addEventListener('click', function () {
-      if (answered) return;
+    // --- フラッシュカード：タップで反転して答え表示 ---
+    quizCard.addEventListener('click', function (e) {
+      if (!isFlash || answered) return;
+      if (e.target.closest('#speak-btn') || e.target.closest('#feedback-area')) return;
       answered = true;
-      const ans = document.getElementById('flash-answer');
-      ans.textContent = currentWord.ja;
-      ans.classList.remove('hidden');
-      this.classList.add('hidden');
+      playFlipSound();
+      document.getElementById('flip-inner').classList.add('flipped');
       feedbackMsg.className = 'feedback';
       feedbackMsg.textContent = '思い出せた？手ごたえで評価してね';
       document.getElementById('correct-pair').innerHTML =
