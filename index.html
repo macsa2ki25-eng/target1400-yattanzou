@@ -44,7 +44,7 @@
         </div>
       </div>
       <button id="start-study-btn" class="btn-start" type="button">▶ 今日の学習スタート</button>
-      <p class="today-note">忘れかけた単語から出題。終わったら新しい単語が最大20語出るよ。</p>
+      <p class="today-note">復習は全範囲から忘れかけた順に出題。終わったら新しい単語が最大20語出るよ。</p>
     </section>
 
     <!-- 学習範囲 -->
@@ -106,8 +106,8 @@
       <h3 class="settings-h">出題モード</h3>
       <div class="form-group">
         <div class="radio-group">
-          <label><input type="radio" name="study-mode" value="jp2en" checked><span>日本語→英語</span></label>
-          <label><input type="radio" name="study-mode" value="en2jp"><span>英語→日本語</span></label>
+          <label><input type="radio" name="study-mode" value="jp2en"><span>日本語→英語</span></label>
+          <label><input type="radio" name="study-mode" value="en2jp" checked><span>英語→日本語</span></label>
           <label><input type="radio" name="study-mode" value="spelling"><span>スペル入力</span></label>
         </div>
       </div>
@@ -390,6 +390,11 @@
     }
     function applySettings() {
       var s = loadSettings();
+      if (!localStorage.getItem('t1400_modeDefaultV2')) {
+        localStorage.setItem('t1400_modeDefaultV2', '1');
+        s.mode = 'en2jp';
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+      }
       if (s.mode) {
         var r = document.querySelector('input[name="study-mode"][value="' + s.mode + '"]');
         if (r) r.checked = true;
@@ -466,7 +471,8 @@
       var due = 0, newC = 0, studied = 0;
       if (sel) {
         var stats = getRangeStats(sel);
-        due = stats.due; newC = stats.newCount; studied = stats.studiedToday;
+        var all = getRangeStats({ start: 1, end: 1400 });
+        due = all.due; newC = stats.newCount; studied = all.studiedToday;
         statusMsg.innerHTML = '「<strong>' + escapeHtml(sel.name) + '</strong>」No.' + sel.start + '〜' + sel.end;
         btn.textContent = due > 0 ? '▶ 復習からスタート（' + due + '語）' : '▶ 今日の学習スタート';
       } else {

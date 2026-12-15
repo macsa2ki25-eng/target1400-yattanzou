@@ -10,6 +10,7 @@
   <header class="navbar">
     <div class="brand">Joteni<span class="brand-sub">英単語学習サイト</span></div>
     <nav>
+      <button id="sound-toggle" class="sound-toggle" type="button" title="効果音・発音のオン/オフ">🔊</button>
       <span class="chip-display" id="chip-balance" title="マコチップ">
         <span class="chip-icon">M</span><span id="chip-amount">0</span>
       </span>
@@ -41,7 +42,7 @@
     <!-- クイズカード -->
     <div class="card" id="quiz-card">
       <div class="quiz-question">
-        <div class="quiz-word-number" id="word-number">No.1</div>
+        <div class="quiz-word-number"><span id="word-number">No.1</span> <button id="speak-btn" class="speak-btn" type="button" title="発音を聞く">🔊</button></div>
         <div id="question-label" class="text-xs text-muted mb-4"></div>
         <div id="question-text" class="quiz-word"></div>
       </div>
@@ -245,15 +246,19 @@
 
     function buildQueue() {
       const dueCards = [], newCards = [];
-      rangeWords.forEach(w => {
+      // 復習は範囲をまたいで全単語から（範囲を変えても復習が置き去りにならない）
+      window.WORDS.forEach(w => {
         const card = cardData[w.no];
-        if (!card || card.state === 'new') { newCards.push(w.no); }
-        else {
+        if (card && card.state !== 'new') {
           const r = fsrs.getRecallProbability(card, now);
           if (r <= targetRetention || card.state === 'learning') {
             dueCards.push({ no: w.no, r: r, state: card.state });
           }
         }
+      });
+      rangeWords.forEach(w => {
+        const card = cardData[w.no];
+        if (!card || card.state === 'new') newCards.push(w.no);
       });
       dueCards.sort((a, b) => {
         if (a.state === 'learning' && b.state !== 'learning') return -1;
@@ -422,6 +427,52 @@
       return choices;
     }
 
+    // --- 効果音・発音 ---
+    let soundOn = localStorage.getItem('t1400_sound') !== 'off';
+    const soundToggle = document.getElementById('sound-toggle');
+    function renderSoundToggle() { soundToggle.textContent = soundOn ? '🔊' : '🔇'; }
+    renderSoundToggle();
+    soundToggle.addEventListener('click', function () {
+      soundOn = !soundOn;
+      localStorage.setItem('t1400_sound', soundOn ? 'on' : 'off');
+      renderSoundToggle();
+      if (!soundOn && window.speechSynthesis) speechSynthesis.cancel();
+    });
+    let audioCtx = null;
+    function beep(freq, start, dur, type, vol) {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime + start);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + start + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime + start);
+      o.stop(audioCtx.currentTime + start + dur);
+    }
+    function playResultSound(isCorrect) {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (isCorrect) { beep(880, 0, 0.12, 'sine', 0.18); beep(1318, 0.1, 0.22, 'sine', 0.18); }
+        else { beep(196, 0, 0.28, 'triangle', 0.22); }
+      } catch (e) {}
+    }
+    function speakWord(text) {
+      if (!soundOn || !window.speechSynthesis || !text) return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US'; u.rate = 0.9;
+        const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.indexOf('en') === 0);
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    document.getElementById('speak-btn').addEventListener('click', function () {
+      if (currentWord) speakWord(currentWord.en);
+    });
+
     function showQuestion() {
       if (currentIdx >= queue.length) { showComplete(); return; }
 
@@ -472,10 +523,13 @@
         });
       }
       updateStats();
+      if (mode === 'en2jp') speakWord(currentWord.en);
     }
 
     function handleSpellingResult(isCorrect) {
       answered = true;
+      playResultSound(isCorrect);
+      speakWord(correctAnswer.en);
       spellingDisplay.classList.remove('focused');
       updateSpellingDisplay();
 
@@ -534,6 +588,8 @@
       answered = true;
 
       const isCorrect = chosen.no === correctAnswer.no;
+      playResultSound(isCorrect);
+      if (mode !== 'en2jp') speakWord(correctAnswer.en);
       answerGrid.querySelectorAll('.answer-btn').forEach(b => {
         b.classList.add('disabled');
         var wordNo = parseInt(b.dataset.no);
