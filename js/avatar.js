@@ -181,8 +181,11 @@
     var container = document.getElementById(containerId);
     if (!container) return;
     initDefaults();
+    container.innerHTML = buildAvatarSVG(getEquipped());
+  }
 
-    var eq = getEquipped();
+  function buildAvatarSVG(eq) {
+    eq = eq || {};
     var svg = '<svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">';
 
     svg += sharedDefs();
@@ -233,7 +236,7 @@
     if (heldItem) svg += '<g id="layer-handheld">' + heldItem.getSVG() + '</g>';
 
     svg += '</svg>';
-    container.innerHTML = svg;
+    return svg;
   }
 
   function renderItemPreview(item) {
@@ -254,6 +257,7 @@
     equipItem: equipItem,
     unequipItem: unequipItem,
     renderAvatar: renderAvatar,
+    buildAvatarSVG: buildAvatarSVG,
     renderItemPreview: renderItemPreview,
     getAllItems: function() { return window.AVATAR_ITEMS || []; },
     getItemsByCategory: function(cat) {

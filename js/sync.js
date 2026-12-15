@@ -55,6 +55,7 @@
       totalQuestions: totalQuestions,
       streak:         streak,
       chips:          chips,
+      avatar:         localStorage.getItem('t1400_avatarEquipped') || '',
       lastActive:     lastLogin
     };
   }
