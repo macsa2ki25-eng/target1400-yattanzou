@@ -1498,3 +1498,6 @@ body.study-page #quiz-card.flash-mode { cursor: pointer; -webkit-tap-highlight-c
 /* フリップカード高さ固定（積み重なり防止） */
 body.study-page .flash-area { position: relative; align-items: stretch; justify-content: stretch; width: 100%; }
 body.study-page .flip-card { position: absolute; inset: 0; }
+
+/* 裏面は評価シートに隠れないよう上寄せ */
+.flip-back { padding-bottom: 205px; }
