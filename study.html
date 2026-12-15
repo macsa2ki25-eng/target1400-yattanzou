@@ -209,6 +209,7 @@
 
     const params = new URLSearchParams(window.location.search);
     const rangeId = params.get('rangeId');
+    const mode = params.get('mode') || 'jp2en';
     const choiceCount = parseInt(params.get('choices')) || 4;
     const targetRetention = parseFloat(params.get('retention')) || 0.85;
 
