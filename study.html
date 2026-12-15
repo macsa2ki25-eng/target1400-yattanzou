@@ -564,7 +564,7 @@
       }
       questionText.classList.toggle('long', questionText.textContent.length > 18);
       questionText.classList.toggle('xlong', questionText.textContent.length > 32);
-      answerGrid.className = 'answer-grid mode-' + mode + ' n' + choiceCount;
+      answerGrid.className = 'answer-grid mode-' + mode + ' n' + choiceCount + ((isFlash || isSpelling) ? ' hidden' : '');
 
       if (!isSpelling && !isFlash) {
         const choices = generateChoices(currentWord);
