@@ -1418,3 +1418,33 @@ body.sub-page .container { max-width: 560px; padding: 12px; }
   .ranking-sort-pills button { flex: 1; padding: 9px 2px; font-size: 0.8rem; white-space: nowrap; }
   .form-row { flex-wrap: wrap; }
 }
+
+/* ===== grade layout + fit ===== */
+/* 4つ目の選択肢の見切れ対策：各所を少し詰める */
+body.study-page .navbar { padding: 6px 14px; }
+body.study-page .container { padding: 6px 12px 8px; }
+body.study-page .session-stats { padding: 2px 0 0; }
+body.study-page .progress-bar-container { margin: 2px 0 6px; }
+body.study-page #quiz-card { padding: 10px 12px; }
+body.study-page .quiz-question { padding: 0 0 6px; }
+body.study-page .answer-grid { gap: 8px; }
+
+/* 評価ボタン：「正解」を一段上の大きいボタンに、他3つは下段 */
+body.study-page .grade-buttons {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-areas: "good good good" "again hard easy";
+}
+body.study-page .grade-btn.good { grid-area: good; padding: 16px 2px; }
+body.study-page .grade-btn.good .grade-label { font-size: 1.15rem; }
+body.study-page .grade-btn.again { grid-area: again; }
+body.study-page .grade-btn.hard { grid-area: hard; }
+body.study-page .grade-btn.easy { grid-area: easy; }
+
+.sound-toggle {
+  background: none; border: none; font-size: 1.15rem; cursor: pointer;
+  padding: 4px 6px; margin-right: 2px;
+}
+.speak-btn {
+  background: #eef6f3; border: 1px solid var(--border); border-radius: 999px;
+  font-size: 0.85rem; padding: 2px 9px; cursor: pointer; vertical-align: middle;
+}
