@@ -35,8 +35,8 @@ function getSheet() {
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
     sheet.appendRow(['id', 'nickname', 'grade', 'cls', 'number', 'realName',
-                     'loginDays', 'totalQuestions', 'streak', 'chips', 'lastActive', 'updatedAt']);
-    sheet.getRange(1, 1, 1, 12).setFontWeight('bold');
+                     'loginDays', 'totalQuestions', 'streak', 'chips', 'lastActive', 'updatedAt', 'avatar']);
+    sheet.getRange(1, 1, 1, 13).setFontWeight('bold');
   }
   return sheet;
 }
@@ -107,11 +107,12 @@ function syncStudent(data) {
     parseInt(data.streak)         || 0,
     parseInt(data.chips)          || 0,
     data.lastActive || now.slice(0, 10),
-    now
+    now,
+    data.avatar || ''
   ];
 
   if (rowIndex > 0) {
-    sheet.getRange(rowIndex, 1, 1, 12).setValues([rowData]);
+    sheet.getRange(rowIndex, 1, 1, 13).setValues([rowData]);
   } else {
     sheet.appendRow(rowData);
   }
@@ -131,7 +132,8 @@ function getRanking() {
       totalQuestions: parseInt(rows[i][7]) || 0,
       streak:         parseInt(rows[i][8]) || 0,
       chips:          parseInt(rows[i][9]) || 0,
-      lastActive:     rows[i][10] || ''
+      lastActive:     rows[i][10] || '',
+      avatar:         rows[i][12] || ''
     });
   }
 
