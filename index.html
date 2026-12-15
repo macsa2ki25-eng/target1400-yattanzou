@@ -103,25 +103,6 @@
         <button id="save-range-btn" class="btn btn-primary btn-block mt-8" type="button">この範囲を保存する</button>
       </div>
 
-      <h3 class="settings-h">出題モード</h3>
-      <div class="form-group">
-        <div class="radio-group">
-          <label><input type="radio" name="study-mode" value="jp2en"><span>日本語→英語</span></label>
-          <label><input type="radio" name="study-mode" value="flash" checked><span>フラッシュカード</span></label>
-          <label><input type="radio" name="study-mode" value="en2jp"><span>英語→日本語（4択）</span></label>
-          <label><input type="radio" name="study-mode" value="spelling"><span>スペル入力</span></label>
-        </div>
-      </div>
-      <div class="form-group" id="choice-count-group">
-        <label>選択肢の数：</label>
-        <div class="radio-group">
-          <label><input type="radio" name="choice-count" value="4" checked><span>4択</span></label>
-          <label><input type="radio" name="choice-count" value="5"><span>5択</span></label>
-          <label><input type="radio" name="choice-count" value="6"><span>6択</span></label>
-          <label><input type="radio" name="choice-count" value="7"><span>7択</span></label>
-          <label><input type="radio" name="choice-count" value="8"><span>8択</span></label>
-        </div>
-      </div>
       <div class="form-group">
         <label for="retention-slider">
           目標定着率：<strong id="retention-value">85%</strong>
@@ -153,8 +134,8 @@
       <p>このアプリは<strong>「忘れかけたタイミングで復習する」</strong>という科学的な学習法（FSRS）を使っています。ただ何度もくり返すより、はるかに効率よく覚えられます！</p>
       <ul>
         <li><strong>STEP 1</strong>：まず覚えたい単語の範囲を登録する（例：1〜100番）</li>
-        <li><strong>STEP 2</strong>：クイズ形式で学習する。選択肢から正解を選ぼう</li>
-        <li><strong>STEP 3</strong>：答えた後、自分の手ごたえを4段階で評価する</li>
+        <li><strong>STEP 2</strong>：英単語を見て意味を思い出してから、カードをタップして答えを確認</li>
+        <li><strong>STEP 3</strong>：自分の手ごたえを4段階（もう一回／難しい／覚えた／簡単）で評価する</li>
         <li><strong>STEP 4</strong>：アプリが自動で「次いつ復習すべきか」を計算！</li>
         <li><strong>STEP 5</strong>：翌日以降にまたアプリを開くと、忘れかけた単語だけが出題される</li>
       </ul>
@@ -391,19 +372,6 @@
     }
     function applySettings() {
       var s = loadSettings();
-      if (!localStorage.getItem('t1400_modeDefaultV3')) {
-        localStorage.setItem('t1400_modeDefaultV3', '1');
-        s.mode = 'flash';
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
-      }
-      if (s.mode) {
-        var r = document.querySelector('input[name="study-mode"][value="' + s.mode + '"]');
-        if (r) r.checked = true;
-      }
-      if (s.choices) {
-        var c = document.querySelector('input[name="choice-count"][value="' + s.choices + '"]');
-        if (c) c.checked = true;
-      }
       if (s.retention !== undefined) {
         document.getElementById('retention-slider').value = s.retention;
         document.getElementById('retention-value').textContent = s.retention + '%';
@@ -414,32 +382,13 @@
       document.getElementById('retention-value').textContent = this.value + '%';
     });
 
-    // Hide choice count for spelling mode
-    var choiceGroup = document.getElementById('choice-count-group');
-    document.querySelectorAll('input[name="study-mode"]').forEach(function(r) {
-      r.addEventListener('change', function() {
-        choiceGroup.style.display = (this.value === 'spelling' || this.value === 'flash') ? 'none' : '';
-      });
-    });
-    // Apply on load
-    (function() {
-      var checked = document.querySelector('input[name="study-mode"]:checked');
-      if (checked && (checked.value === 'spelling' || checked.value === 'flash')) choiceGroup.style.display = 'none';
-    })();
 
     // --- 学習開始 ---
     function startStudy(rangeId) {
-      var mode = document.querySelector('input[name="study-mode"]:checked').value;
-      var choices = document.querySelector('input[name="choice-count"]:checked').value;
       var retention = document.getElementById('retention-slider').value;
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode: mode, choices: choices, retention: parseInt(retention) }));
-      var url = 'study.html?rangeId=' + encodeURIComponent(rangeId) +
-        '&mode=' + encodeURIComponent(mode) +
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ retention: parseInt(retention) }));
+      window.location.href = 'study.html?rangeId=' + encodeURIComponent(rangeId) +
         '&retention=' + encodeURIComponent((parseInt(retention) / 100).toFixed(2));
-      if (mode !== 'spelling' && mode !== 'flash') {
-        url += '&choices=' + encodeURIComponent(choices);
-      }
-      window.location.href = url;
     }
 
     document.getElementById('start-study-btn').addEventListener('click', function () {
