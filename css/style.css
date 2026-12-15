@@ -1727,3 +1727,7 @@ body.study-page .flash-area { transition: flex-basis 0.3s ease; }
 .item-card { padding: 10px 6px; }
 .item-card .item-preview { width: 56px; height: 56px; }
 .avatar-view { min-height: 240px; }
+
+.rank-avatar { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.rank-avatar svg { height: 46px; width: auto; display: block; }
+td.rank-name { white-space: nowrap; }
