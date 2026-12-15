@@ -6,14 +6,10 @@
   <title>学習 - Joteni-英単語学習サイト-</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body style="padding-bottom:76px">
+<body class="study-page">
   <header class="navbar">
     <div class="brand">Joteni<span class="brand-sub">英単語学習サイト</span></div>
     <nav>
-      <a href="index.html">ホーム</a>
-      <a href="study.html" class="active">学習</a>
-      <a href="ranking.html">ランキング</a>
-      <a href="stats.html">統計</a>
       <span class="chip-display" id="chip-balance" title="マコチップ">
         <span class="chip-icon">M</span><span id="chip-amount">0</span>
       </span>
@@ -159,9 +155,7 @@
           この調子で毎日続けよう！明日また復習すべき単語が出てくるから、アプリを開いて学習してね。統計ページで自分の成長を確認できるよ！
         </div>
         <div class="mt-16">
-          <a href="index.html" class="btn btn-primary">ホームへ戻る</a>
           <button class="btn btn-accent" id="study-again-btn" style="margin-left:8px">もう一度</button>
-          <a href="stats.html" class="btn btn-outline" style="margin-left:8px">統計を見る</a>
         </div>
       </div>
     </div>
@@ -172,7 +166,6 @@
         <div class="empty-icon">📚</div>
         <p>学習範囲が選択されていません。</p>
         <p class="text-sm text-muted mt-8">ホーム画面で範囲を登録して「学習する」ボタンを押してね！</p>
-        <a href="index.html" class="btn btn-primary mt-16">ホームで範囲を設定する</a>
       </div>
     </div>
   </main>
@@ -309,6 +302,7 @@
     }
 
     // Show guides only for first few sessions
+    gradeGuide.style.display = 'none';
     if (sessionCount >= 3) {
       firstTimeGuide.style.display = 'none';
       gradeGuide.style.display = 'none';
@@ -460,6 +454,10 @@
         questionText.className = 'quiz-word';
         questionText.textContent = currentWord.en;
       }
+
+      questionText.classList.toggle('long', questionText.textContent.length > 18);
+      questionText.classList.toggle('xlong', questionText.textContent.length > 32);
+      answerGrid.className = 'answer-grid mode-' + mode + ' n' + choiceCount;
 
       if (!isSpelling) {
         const choices = generateChoices(currentWord);
@@ -693,7 +691,7 @@
     // Init
     if (queue.length === 0) {
       if (firstTimeGuide) firstTimeGuide.style.display = 'none';
-      quizCard.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">全部できてるよ！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日以降にまた復習すべき単語が出てくるから、忘れずにアプリを開いてね！</p><div style="margin-top:16px"><a href="index.html" class="btn btn-primary">ホームへ戻る</a> <a href="stats.html" class="btn btn-outline" style="margin-left:8px">統計を見る</a></div></div>';
+      quizCard.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">全部できてるよ！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日以降にまた復習すべき単語が出てくるから、忘れずにアプリを開いてね！</p><div style="margin-top:16px"></div></div>';
     } else {
       showToast(range.name + '（' + queue.length + '問）スタート！', 'success');
       showQuestion();
