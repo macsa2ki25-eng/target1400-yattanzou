@@ -1,4 +1,4 @@
-/* ===== 英単語やったんぞ Target 1400 ===== */
+/* ===== Joteni-英単語学習サイト- ===== */
 :root {
   --primary: #1a237e;
   --primary-light: #3949ab;
@@ -1251,3 +1251,69 @@ footer, .footer { color: #8a7d63; text-align: center; padding: 24px 0 8px; font-
   .hero h1 { font-size: 1.55rem; }
   .card { padding: 16px; }
 }
+
+/* ===== Joteni home (mobile-first) ===== */
+body.home { padding-bottom: 76px; }
+body.home .container { max-width: 560px; padding: 12px; }
+.brand-sub { font-size: 0.68rem; font-weight: 600; opacity: 0.85; margin-left: 8px; letter-spacing: 0.08em; }
+.streak-badge { font-size: 0.82rem; font-weight: 700; color: #ffd9a0; margin-right: 8px; }
+
+.today-card {
+  background: linear-gradient(145deg, var(--primary-dark), var(--primary));
+  color: #fff; border-radius: 22px; padding: 20px 18px 16px;
+  box-shadow: 0 10px 28px rgba(15,76,76,0.35); margin-bottom: 14px;
+}
+.today-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.today-date { font-size: 0.8rem; opacity: 0.85; font-weight: 600; }
+.today-card h1 { font-size: 1.55rem; line-height: 1.25; margin-top: 2px; }
+.today-range { font-size: 0.8rem; background: rgba(255,255,255,0.16); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.today-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 14px; }
+.today-num { background: rgba(255,255,255,0.13); border-radius: 16px; padding: 12px 4px 10px; text-align: center; }
+.today-num .num { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+.today-num .label { font-size: 0.72rem; opacity: 0.9; margin-top: 2px; }
+.today-num.due .num { color: #ffd166; }
+.btn-start {
+  display: block; width: 100%; border: none; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: 1.18rem; font-weight: 800;
+  padding: 17px; border-radius: 16px; box-shadow: 0 6px 18px rgba(232,131,58,0.45);
+}
+.btn-start:active { transform: scale(0.985); }
+.today-note { font-size: 0.74rem; opacity: 0.85; text-align: center; margin-top: 10px; }
+
+.card-link { float: right; font-size: 0.8rem; font-weight: 600; }
+.motivation { display: flex; gap: 16px; align-items: center; }
+.ring-wrap { position: relative; width: 118px; height: 118px; flex-shrink: 0; }
+.ring { width: 118px; height: 118px; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 11; }
+.ring-bg { stroke: #ece5d8; }
+.ring-fg { stroke: var(--primary); stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-pct { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); line-height: 1; }
+.ring-label { font-size: 0.66rem; color: var(--gray-600); margin-top: 3px; }
+.motivation-stats { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
+.m-stat .m-num { font-size: 1.35rem; font-weight: 800; color: var(--gray-900); margin-right: 4px; }
+.m-stat .m-label { font-size: 0.72rem; color: var(--gray-600); }
+
+.week-chart { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.week-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.week-num { font-size: 0.68rem; font-weight: 700; color: var(--gray-600); min-height: 0.9em; }
+.week-bar { width: 100%; max-width: 30px; background: #cfe3dd; border-radius: 6px 6px 2px 2px; }
+.week-bar.today { background: var(--accent); }
+.week-day { font-size: 0.7rem; color: var(--gray-600); }
+
+.settings-card summary { font-weight: 700; cursor: pointer; font-size: 1rem; padding: 2px 0; list-style: none; }
+.settings-card summary::-webkit-details-marker { display: none; }
+.settings-h { margin: 18px 0 8px; font-size: 0.95rem; color: var(--primary-dark); }
+
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: flex; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-nav a {
+  flex: 1; text-align: center; padding: 8px 0 7px; font-size: 0.72rem; font-weight: 600;
+  color: var(--gray-600); text-decoration: none;
+}
+.bottom-nav a.active { color: var(--primary-dark); }
+.bn-icon { display: block; font-size: 1.25rem; line-height: 1.2; }
+.range-item { cursor: pointer; }
