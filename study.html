@@ -20,7 +20,7 @@
   <main class="container">
     <div class="flex-between mb-4">
       <span class="text-sm" id="range-label" style="font-weight:700;color:var(--primary)"></span>
-      <span class="text-xs text-muted">フラッシュカード</span>
+      <span class="text-xs text-muted" id="mode-label">フラッシュカード</span>
     </div>
 
     <div class="session-stats" id="session-stats">
@@ -99,6 +99,7 @@
         <div class="mt-16">
           <a href="index.html" class="btn btn-primary">ホームへ戻る</a>
           <button class="btn btn-accent" id="study-again-btn" style="margin-left:8px">もう一度</button>
+          <button class="btn btn-outline" id="practice-btn" style="margin-left:8px">この範囲を練習する</button>
           <a href="stats.html" class="btn btn-outline" style="margin-left:8px">統計を見る</a>
         </div>
       </div>
@@ -152,6 +153,7 @@
     const params = new URLSearchParams(window.location.search);
     const rangeId = params.get('rangeId');
     const targetRetention = parseFloat(params.get('retention')) || 0.85;
+    const isPractice = params.get('practice') === '1';
 
     const ranges = JSON.parse(localStorage.getItem(RANGES_KEY) || '[]');
     const range = ranges.find(r => r.id === rangeId);
@@ -165,6 +167,7 @@
     }
 
     document.getElementById('range-label').textContent = range.name + '（No.' + range.start + '〜' + range.end + '）';
+    if (isPractice) document.getElementById('mode-label').textContent = '練習モード（記録に残りません）';
     const rangeWords = window.WORDS.filter(w => w.no >= range.start && w.no <= range.end);
     if (rangeWords.length === 0) return;
 
@@ -197,7 +200,19 @@
         if (b.state === 'learning' && a.state !== 'learning') return 1;
         return a.r - b.r;
       });
+      const shuffle = arr => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
+      if (isPractice) {
+        // 練習: 範囲内からランダムに20語（復習スケジュールには影響しない）
+        return shuffle(rangeWords.map(w => w.no)).slice(0, 20);
+      }
       const queue = dueCards.map(d => d.no);
+      shuffle(newCards);
       const newLimit = Math.min(20, newCards.length);
       for (let i = 0; i < newLimit; i++) queue.push(newCards[i]);
       return queue;
@@ -313,12 +328,17 @@
       } else {
         cardInfo.textContent = 'はじめて学習する単語です';
       }
-      const tempCard = card || fsrs.getInitialCard();
-      for (let g = 1; g <= 4; g++) {
-        const sim = fsrs.reviewCard({...tempCard}, g, now);
-        const d = sim.scheduledDays;
-        document.getElementById('interval-' + g).textContent =
-          d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
+      if (isPractice) {
+        cardInfo.textContent = '練習モード：復習スケジュールには影響しません';
+        for (let g = 1; g <= 4; g++) document.getElementById('interval-' + g).textContent = '';
+      } else {
+        const tempCard = card || fsrs.getInitialCard();
+        for (let g = 1; g <= 4; g++) {
+          const sim = fsrs.reviewCard({...tempCard}, g, now);
+          const d = sim.scheduledDays;
+          document.getElementById('interval-' + g).textContent =
+            d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
+        }
       }
       gradeButtons.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('recommended'));
       gradeButtons.querySelector('[data-grade="3"]').classList.add('recommended');
@@ -329,19 +349,20 @@
       btn.addEventListener('click', () => {
         const grade = parseInt(btn.dataset.grade);
         gradeCounts[grade]++;
-        const card = cardData[currentWord.no] || fsrs.getInitialCard();
-        cardData[currentWord.no] = fsrs.reviewCard(card, grade, now);
-        saveCardData(cardData);
-
-        const today = now.toISOString().slice(0, 10);
-        const history = JSON.parse(localStorage.getItem(REVIEW_HISTORY_KEY) || '{}');
-        history[today] = (history[today] || 0) + 1;
-        localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(history));
+        if (!isPractice) {
+          const card = cardData[currentWord.no] || fsrs.getInitialCard();
+          cardData[currentWord.no] = fsrs.reviewCard(card, grade, now);
+          saveCardData(cardData);
+          const today = now.toISOString().slice(0, 10);
+          const history = JSON.parse(localStorage.getItem(REVIEW_HISTORY_KEY) || '{}');
+          history[today] = (history[today] || 0) + 1;
+          localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(history));
+        }
 
         if (grade === 1) queue.push(currentWord.no);
 
         // マコチップ: 学習記録（もう一回はノーカウント）
-        if (window.MakoChip && grade !== 1) {
+        if (!isPractice && window.MakoChip && grade !== 1) {
           var chipReward = MakoChip.recordQuestion();
           if (chipReward) showToast('+' + chipReward.chips + ' マコチップ（20語クリア！）', 'chip');
           updateChipDisplay();
@@ -365,7 +386,7 @@
 
       localStorage.setItem(STUDY_COUNT_KEY, (sessionCount + 1).toString());
 
-      if (window.MakoChip) {
+      if (!isPractice && window.MakoChip) {
         var rewards = [];
         if (total >= 10) {
           MakoChip.addChips(10, 'セッション完了ボーナス');
@@ -388,12 +409,15 @@
         updateChipDisplay();
       }
 
-      if (window.RankingSync && RankingSync.isConfigured()) {
+      if (!isPractice && window.RankingSync && RankingSync.isConfigured()) {
         RankingSync.syncToServer();
       }
     }
 
     document.getElementById('study-again-btn').addEventListener('click', () => window.location.reload());
+    document.getElementById('practice-btn').addEventListener('click', () => {
+      window.location.href = 'study.html?rangeId=' + encodeURIComponent(rangeId) + '&practice=1';
+    });
 
     function updateChipDisplay() {
       var el = document.getElementById('chip-amount');
@@ -410,7 +434,7 @@
     }
 
     if (queue.length === 0) {
-      quizCard.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">全部できてるよ！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日以降にまた復習すべき単語が出てくるから、忘れずにアプリを開いてね！</p></div>';
+      quizCard.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><h2 style="color:var(--primary);margin-bottom:8px">全部できてるよ！</h2><p>今は復習が必要な単語がありません。</p><p class="text-muted text-sm mt-8">明日以降にまた復習すべき単語が出てくるから、忘れずにアプリを開いてね！</p><p class="mt-16"><a class="btn btn-accent" href="study.html?rangeId=' + encodeURIComponent(rangeId) + '&practice=1">この範囲を練習する</a></p><p class="text-muted text-sm mt-8">練習モードは復習スケジュールに影響しません</p></div>';
     } else {
       showToast(range.name + '（' + queue.length + '語）スタート！', 'success');
       showQuestion();

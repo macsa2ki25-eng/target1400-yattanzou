@@ -20,6 +20,13 @@
 
   <main class="container">
 
+    <section class="ranking-banner" id="ranking-banner" style="display:none">
+      <h2>🏆 ランキングに参加しよう</h2>
+      <p>参加すると、学習した単語数や連続ログインでみんなと競えるよ。<br>氏名は先生だけが確認できて、表示されるのはニックネームだけ。</p>
+      <a href="ranking.html" class="btn btn-accent btn-block" style="text-decoration:none">ランキングに参加する</a>
+      <button class="btn btn-outline btn-block mt-8" id="ranking-banner-dismiss" type="button">あとで</button>
+    </section>
+
     <!-- 今日の学習 -->
     <section class="today-card">
       <div class="today-head">
@@ -290,6 +297,7 @@
               (isSelected ? '選択中' : '選択する') +
             '</button>' +
             '<button class="btn btn-sm btn-success study-range-btn" data-id="' + range.id + '">学習する</button>' +
+            '<button class="btn btn-sm btn-outline practice-range-btn" data-id="' + range.id + '">練習する</button>' +
             '<button class="btn btn-sm btn-danger delete-range-btn" data-id="' + range.id + '">削除</button>' +
           '</div>';
         container.appendChild(div);
@@ -317,6 +325,11 @@
           selectedRangeId = this.getAttribute('data-id');
           localStorage.setItem(SELECTED_RANGE_KEY, selectedRangeId);
           startStudy(selectedRangeId);
+        });
+      });
+      container.querySelectorAll('.practice-range-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          window.location.href = 'study.html?rangeId=' + encodeURIComponent(this.getAttribute('data-id')) + '&practice=1';
         });
       });
       container.querySelectorAll('.delete-range-btn').forEach(function (btn) {
@@ -556,6 +569,19 @@
         RankingSync.syncToServer();
       }
     }
+
+    // --- ランキング誘導 ---
+    (function() {
+      var banner = document.getElementById('ranking-banner');
+      var joined = window.RankingSync && RankingSync.isConfigured();
+      if (!joined && !localStorage.getItem('t1400_rankingBannerDismissed')) {
+        banner.style.display = 'block';
+      }
+      document.getElementById('ranking-banner-dismiss').addEventListener('click', function() {
+        localStorage.setItem('t1400_rankingBannerDismissed', '1');
+        banner.style.display = 'none';
+      });
+    })();
 
     // --- 初期化 ---
     document.getElementById('today-date').textContent =
