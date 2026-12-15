@@ -107,7 +107,8 @@
       <div class="form-group">
         <div class="radio-group">
           <label><input type="radio" name="study-mode" value="jp2en"><span>日本語→英語</span></label>
-          <label><input type="radio" name="study-mode" value="en2jp" checked><span>英語→日本語</span></label>
+          <label><input type="radio" name="study-mode" value="flash" checked><span>フラッシュカード</span></label>
+          <label><input type="radio" name="study-mode" value="en2jp"><span>英語→日本語（4択）</span></label>
           <label><input type="radio" name="study-mode" value="spelling"><span>スペル入力</span></label>
         </div>
       </div>
@@ -390,9 +391,9 @@
     }
     function applySettings() {
       var s = loadSettings();
-      if (!localStorage.getItem('t1400_modeDefaultV2')) {
-        localStorage.setItem('t1400_modeDefaultV2', '1');
-        s.mode = 'en2jp';
+      if (!localStorage.getItem('t1400_modeDefaultV3')) {
+        localStorage.setItem('t1400_modeDefaultV3', '1');
+        s.mode = 'flash';
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
       }
       if (s.mode) {
@@ -417,13 +418,13 @@
     var choiceGroup = document.getElementById('choice-count-group');
     document.querySelectorAll('input[name="study-mode"]').forEach(function(r) {
       r.addEventListener('change', function() {
-        choiceGroup.style.display = this.value === 'spelling' ? 'none' : '';
+        choiceGroup.style.display = (this.value === 'spelling' || this.value === 'flash') ? 'none' : '';
       });
     });
     // Apply on load
     (function() {
       var checked = document.querySelector('input[name="study-mode"]:checked');
-      if (checked && checked.value === 'spelling') choiceGroup.style.display = 'none';
+      if (checked && (checked.value === 'spelling' || checked.value === 'flash')) choiceGroup.style.display = 'none';
     })();
 
     // --- 学習開始 ---
@@ -435,7 +436,7 @@
       var url = 'study.html?rangeId=' + encodeURIComponent(rangeId) +
         '&mode=' + encodeURIComponent(mode) +
         '&retention=' + encodeURIComponent((parseInt(retention) / 100).toFixed(2));
-      if (mode !== 'spelling') {
+      if (mode !== 'spelling' && mode !== 'flash') {
         url += '&choices=' + encodeURIComponent(choices);
       }
       window.location.href = url;

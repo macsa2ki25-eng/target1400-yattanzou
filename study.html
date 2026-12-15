@@ -50,6 +50,12 @@
       <div id="answer-label" class="text-xs text-muted text-center mb-4"></div>
       <div class="answer-grid" id="answer-grid"></div>
 
+      <!-- フラッシュカード -->
+      <div id="flash-area" class="flash-area hidden">
+        <div id="flash-answer" class="flash-answer hidden"></div>
+        <button id="flash-reveal-btn" class="flash-reveal-btn" type="button">タップして答えを見る</button>
+      </div>
+
       <!-- スペル入力エリア（spellingモード時のみ表示） -->
       <div id="spelling-area" class="spelling-area hidden">
         <div class="spelling-display focused" id="spelling-display"><span class="spelling-cursor"></span></div>
@@ -221,7 +227,7 @@
 
     // Mode labels
     document.getElementById('range-label').textContent = range.name + '（No.' + range.start + '〜' + range.end + '）';
-    const modeLabels = { jp2en: '日本語→英語', en2jp: '英語→日本語', spelling: 'スペル入力' };
+    const modeLabels = { jp2en: '日本語→英語', en2jp: '英語→日本語', spelling: 'スペル入力', flash: 'フラッシュカード' };
     document.getElementById('mode-label').textContent = modeLabels[mode] || mode;
     if (mode === 'spelling') {
       document.getElementById('question-label').textContent = 'この日本語の意味の英単語のスペルを入力しよう！';
@@ -276,6 +282,7 @@
     let currentWord = null, correctAnswer = null, answered = false;
 
     const isSpelling = (mode === 'spelling');
+    const isFlash = (mode === 'flash');
     const quizCard = document.getElementById('quiz-card');
     const questionText = document.getElementById('question-text');
     const wordNumber = document.getElementById('word-number');
@@ -498,6 +505,9 @@
         updateShiftDisplay();
         updateSpellingDisplay();
         spellingDisplay.classList.add('focused');
+      } else if (isFlash) {
+        questionText.className = 'quiz-word flash-front';
+        questionText.textContent = currentWord.en;
       } else if (mode === 'jp2en') {
         questionText.className = 'quiz-meaning';
         questionText.textContent = currentWord.ja;
@@ -506,11 +516,18 @@
         questionText.textContent = currentWord.en;
       }
 
+      if (isFlash) {
+        answerGrid.classList.add('hidden');
+        document.getElementById('flash-area').classList.remove('hidden');
+        document.getElementById('flash-answer').classList.add('hidden');
+        document.getElementById('flash-reveal-btn').classList.remove('hidden');
+        quizCard.classList.add('flash-mode');
+      }
       questionText.classList.toggle('long', questionText.textContent.length > 18);
       questionText.classList.toggle('xlong', questionText.textContent.length > 32);
       answerGrid.className = 'answer-grid mode-' + mode + ' n' + choiceCount;
 
-      if (!isSpelling) {
+      if (!isSpelling && !isFlash) {
         const choices = generateChoices(currentWord);
         answerGrid.innerHTML = '';
         choices.forEach(c => {
@@ -523,8 +540,38 @@
         });
       }
       updateStats();
-      if (mode === 'en2jp') speakWord(currentWord.en);
+      if (mode === 'en2jp' || isFlash) speakWord(currentWord.en);
     }
+
+    // --- フラッシュカード：答え表示 ---
+    document.getElementById('flash-reveal-btn').addEventListener('click', function () {
+      if (answered) return;
+      answered = true;
+      const ans = document.getElementById('flash-answer');
+      ans.textContent = currentWord.ja;
+      ans.classList.remove('hidden');
+      this.classList.add('hidden');
+      feedbackMsg.className = 'feedback';
+      feedbackMsg.textContent = '思い出せた？手ごたえで評価してね';
+      document.getElementById('correct-pair').innerHTML =
+        '<strong>' + correctAnswer.en + '</strong> ＝ ' + correctAnswer.ja;
+      const card = cardData[currentWord.no];
+      if (card && card.state !== 'new') {
+        const r = fsrs.getRecallProbability(card, now);
+        cardInfo.textContent = '記憶率: ' + (r * 100).toFixed(0) + '%';
+      } else {
+        cardInfo.textContent = 'はじめて学習する単語です';
+      }
+      const tempCard = card || fsrs.getInitialCard();
+      for (let g = 1; g <= 4; g++) {
+        const sim = fsrs.reviewCard({...tempCard}, g, now);
+        const d = sim.scheduledDays;
+        document.getElementById('interval-' + g).textContent =
+          d < 1 ? 'すぐ' : d < 1.5 ? '1日後' : Math.round(d) + '日後';
+      }
+      gradeButtons.querySelector('[data-grade="3"]').classList.add('recommended');
+      feedbackArea.classList.remove('hidden');
+    });
 
     function handleSpellingResult(isCorrect) {
       answered = true;
@@ -660,6 +707,7 @@
         history[today] = (history[today] || 0) + 1;
         localStorage.setItem(REVIEW_HISTORY_KEY, JSON.stringify(history));
 
+        if (isFlash) { if (grade === 1) sessionWrong++; else sessionCorrect++; }
         if (grade === 1) queue.push(currentWord.no);
         gradeButtons.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('recommended'));
 
