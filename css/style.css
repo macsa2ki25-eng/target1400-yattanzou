@@ -1317,3 +1317,7 @@ body.home .container { max-width: 560px; padding: 12px; }
 .bottom-nav a.active { color: var(--primary-dark); }
 .bn-icon { display: block; font-size: 1.25rem; line-height: 1.2; }
 .range-item { cursor: pointer; }
+
+/* トーストのはみ出し防止 */
+.toast-container { max-width: calc(100vw - 32px); }
+.toast { max-width: 100%; box-sizing: border-box; }
