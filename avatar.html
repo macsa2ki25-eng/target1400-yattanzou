@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>アバター - Joteni-英単語学習サイト-</title>
-  <link rel="stylesheet" href="css/style.css?v=20261215e">
+  <link rel="stylesheet" href="css/style.css?v=20261215f">
 </head>
 <body class="sub-page">
   <header class="navbar">
@@ -67,6 +67,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/makochip.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/avatar-items.js"></script>
   <script src="js/avatar.js"></script>
   <script>
@@ -90,6 +91,7 @@
     function refreshAvatar() {
       AS.renderAvatar('avatar-container');
       updateEquipLabel();
+      if (window.RankingSync && RankingSync.isConfigured()) RankingSync.syncToServer();
     }
 
     function updateEquipLabel() {

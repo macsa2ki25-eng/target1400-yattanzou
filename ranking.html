@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ランキング - Joteni-英単語学習サイト-</title>
-  <link rel="stylesheet" href="css/style.css?v=20261215e">
+  <link rel="stylesheet" href="css/style.css?v=20261215f">
 </head>
 <body class="sub-page">
   <header class="navbar">
@@ -135,6 +135,8 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/makochip.js"></script>
+  <script src="js/avatar-items.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/sync.js"></script>
   <script>
   (function() {
@@ -285,9 +287,15 @@
         else if (rank === 2) rankClass = 'rank-2';
         else if (rank === 3) rankClass = 'rank-3';
 
+        var avatarSvg = '';
+        try {
+          var eq = s.avatar ? JSON.parse(s.avatar) : {};
+          avatarSvg = window.AvatarSystem ? AvatarSystem.buildAvatarSVG(eq) : '';
+        } catch (e) {}
         html += '<tr' + (isMe ? ' class="is-me"' : '') + '>' +
           '<td><span class="rank-num ' + rankClass + '">' + rank + '</span></td>' +
-          '<td class="rank-name">' + escapeHtml(s.nickname) + (isMe ? ' (自分)' : '') + '</td>' +
+          '<td class="rank-name"><span class="rank-avatar">' + avatarSvg + '</span>' +
+          escapeHtml(s.nickname) + (isMe ? ' (自分)' : '') + '</td>' +
           '<td>' + s.totalQuestions + '</td>' +
           '<td>' + s.loginDays + '日</td>' +
           '<td>' + s.streak + '日</td>' +
