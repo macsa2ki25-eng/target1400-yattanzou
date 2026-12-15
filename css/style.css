@@ -1448,3 +1448,20 @@ body.study-page .grade-btn.easy { grid-area: easy; }
   background: #eef6f3; border: 1px solid var(--border); border-radius: 999px;
   font-size: 0.85rem; padding: 2px 9px; cursor: pointer; vertical-align: middle;
 }
+
+/* ===== flashcard ===== */
+body.study-page #quiz-card.flash-mode { justify-content: flex-start; }
+body.study-page .flash-front { font-size: clamp(2.2rem, 11vw, 3.2rem); margin: 6vh 0 2vh; }
+.flash-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 0; }
+.flash-area.hidden { display: none; }
+.flash-answer {
+  font-size: clamp(1.25rem, 5.5vw, 1.7rem); font-weight: 800; color: var(--primary-dark);
+  text-align: center; line-height: 1.45; padding: 18px 14px; width: 100%;
+  background: #eef6f3; border-radius: 16px; box-sizing: border-box;
+}
+.flash-reveal-btn {
+  width: 100%; padding: 22px; border: 2px dashed var(--primary); border-radius: 16px;
+  background: #fff; color: var(--primary-dark); font-size: 1.1rem; font-weight: 800; cursor: pointer;
+}
+.flash-reveal-btn:active { background: #eef6f3; }
+.hidden { display: none !important; }
